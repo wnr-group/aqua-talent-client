@@ -143,7 +143,6 @@ export default function PublicJobDetailPage() {
       try {
         const data = await api.get<PublicJobDetailsResponse>(`/student/jobs/${jobId}`)
         const normalizedJob = normalizePublicJobDetailsResponse(data, jobId)
-        console.log('DESCRIPTION LOCK:', normalizedJob.isDescriptionLocked)
         setJob(normalizedJob)
 
         if (isStudent) {

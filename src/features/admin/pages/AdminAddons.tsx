@@ -70,7 +70,6 @@ export default function AdminAddons() {
     setIsLoading(true)
     try {
       const data = await api.get<{ addons: Addon[] }>('/admin/addons')
-      console.log('Addon API response:', data.addons)
       setAddons(data.addons)
     } catch {
       showError('Failed to load addons')
@@ -158,8 +157,6 @@ export default function AdminAddons() {
         jobCreditCount: form.jobCreditCount,
       }
     }
-
-    console.log('[AdminAddons] payload:', payload)
 
     setIsSaving(true)
     try {

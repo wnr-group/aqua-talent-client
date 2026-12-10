@@ -48,6 +48,12 @@ vite.config.d.ts.map
 *.tmp
 *.temp
 
-# Payment testing files
-src/features/student/pages/PaymentSuccessPage.tsx
-src/services/payment/
+# Stale local duplicate of src/services/razorpay.ts (not imported anywhere). Ignored by its exact
+# path only: the rest of src/services/payment/ is production payment code and must stay visible
+# to git (the previous broad rules hid new files there and in PaymentSuccessPage.tsx).
+src/services/payment/razorpay.ts
+
+# QA evidence (screenshots, traces, API/DB captures, reports) and per-run generated credentials.
+# Never committed: they can contain test data and run secrets.
+artifacts/
+e2e/.run/

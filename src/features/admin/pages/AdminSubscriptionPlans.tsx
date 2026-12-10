@@ -136,7 +136,7 @@ const loadZonesForModal = async (planId?: string) => {
   try {
     // Step 1: always load all zones
     const zonesRes = await api.get<{ zones: ZoneInfo[] }>("/admin/zones");
-    const zones = (zonesRes.zones || []).map((z: any) => ({
+    const zones = (zonesRes.zones || []).map((z: ZoneInfo & { _id?: string }) => ({
       ...z,
       id: String(z.id || z._id),
     }));
@@ -158,9 +158,9 @@ const loadZonesForModal = async (planId?: string) => {
       } else {
         const ids =
           data.zoneIds ??
-          (data.zones || []).map((z: any) => z.id || z._id);
+          (data.zones || []).map((z: { id?: string; _id?: string }) => z.id || z._id);
 
-        setSelectedZoneIds((ids || []).map((id: any) => String(id)));
+        setSelectedZoneIds((ids || []).map((id) => String(id)));
       }
     } else {
       setZoneAllIncluded(false);

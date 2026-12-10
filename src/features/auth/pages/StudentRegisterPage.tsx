@@ -35,7 +35,6 @@ export default function StudentRegisterPage() {
   })
 
   const onSubmit = async (data: StudentRegisterFormData) => {
-    console.log("FORM DATA:", data);
     setIsLoading(true)
     try {
       await api.post('/auth/register/student', data)
