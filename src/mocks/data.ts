@@ -790,18 +790,20 @@ export function findUser(username: string, password: string, userType: UserType)
         return { id: mockAdmin.id, username: mockAdmin.username, userType, data: mockAdmin }
       }
       break
-    case UserType.COMPANY:
+    case UserType.COMPANY: {
       const company = mockCompanies.find((c) => c.username === username)
       if (company) {
         return { id: company.id, username: company.username, userType, data: company }
       }
       break
-    case UserType.STUDENT:
+    }
+    case UserType.STUDENT: {
       const student = mockStudents.find((s) => s.username === username)
       if (student) {
         return { id: student.id, username: student.username, userType, data: student }
       }
       break
+    }
   }
   return null
 }

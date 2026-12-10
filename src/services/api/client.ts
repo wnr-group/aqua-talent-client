@@ -76,7 +76,7 @@ export async function fetchApi<T>(
       credentials: 'include',
       headers,
     })
-  } catch (networkError) {
+  } catch {
     // Handle network errors (backend not running, CORS, etc.)
     throw new ApiClientError(
       'Unable to connect to server. Please check if the backend is running.',

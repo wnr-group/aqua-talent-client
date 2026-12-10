@@ -79,32 +79,40 @@ export default function StudentJobDetail() {
   const [stats, setStats] = useState<StudentStats | null>(null)
   const [quota, setQuota] = useState<{ applicationsUsed: number; applicationLimit: number | null } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadUnavailable, setLoadUnavailable] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   const [isApplying, setIsApplying] = useState(false)
   const [showLimitReachedPrompt, setShowLimitReachedPrompt] = useState(false)
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const [jobData, statsData, subData] = await Promise.all([
           api.get<JobDetailsApiResponse>(`/student/jobs/${jobId}`),
           api.get<StudentStats>('/student/dashboard'),
           api.get<{ applicationsUsed: number; applicationLimit: number | null }>('/student/subscription'),
         ])
         const normalizedJob = normalizeJobDetailsResponse(jobData, jobId)
-        console.log('DESCRIPTION LOCK:', normalizedJob.isDescriptionLocked)
         setJob(normalizedJob)
         setStats(statsData)
         setQuota({ applicationsUsed: subData.applicationsUsed, applicationLimit: subData.applicationLimit })
-      } catch {
-        showError('Failed to load job details')
-        navigate('/student/jobs')
+      } catch (err) {
+        // 503 means the backend could not verify access to the job right now (it refuses rather than guess).
+        // Nothing is wrong with the job, so keep the student here with a retry instead of sending them away.
+        if (err instanceof ApiClientError && err.status === 503) {
+          setLoadUnavailable(true)
+        } else {
+          showError('Failed to load job details')
+          navigate('/student/jobs')
+        }
       } finally {
         setIsLoading(false)
       }
     }
+    setLoadUnavailable(false)
+    setIsLoading(true)
     fetchData()
-  }, [jobId, navigate, showError])
+  }, [jobId, navigate, showError, reloadKey])
 
   const handleApply = async () => {
     if (!job || !user?.student?.profileLink) {
@@ -203,6 +211,22 @@ export default function StudentJobDetail() {
       <PageContainer title="Job Details">
         <div className="flex justify-center py-12">
           <LoadingSpinner size="lg" />
+        </div>
+      </PageContainer>
+    )
+  }
+
+  if (loadUnavailable) {
+    return (
+      <PageContainer title="Job Details">
+        <Alert variant="warning" className="mb-4">
+          We could not verify access to this job right now. Please try again shortly.
+        </Alert>
+        <div className="flex gap-3">
+          <Button onClick={() => setReloadKey((key) => key + 1)}>Try again</Button>
+          <Link to="/student/jobs">
+            <Button variant="outline">Back to jobs</Button>
+          </Link>
         </div>
       </PageContainer>
     )

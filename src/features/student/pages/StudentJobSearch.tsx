@@ -32,17 +32,22 @@ export default function StudentJobSearch() {
   useEffect(() => {
     const fetchZones = async () => {
       try {
-        const [zonesData, accessData] = await Promise.all([
-          api.get<{ zones: ZoneInfo[] }>('/admin/zones').catch(() => ({ zones: [] })),
-          api.get<{ accessibleZones: ZoneInfo[]; allZonesIncluded: boolean }>('/student/subscription/zones').catch(() => null),
-        ])
+        // The student endpoint lists every zone, already split into accessible and locked. (The admin
+        // zone list is admin-only, so a student token is refused there.)
+        const data = await api.get<{ accessibleZones?: ZoneInfo[]; lockedZones?: ZoneInfo[] }>('/student/subscription/zones')
 
-        const accessibleIds = new Set(
-          accessData?.allZonesIncluded
-            ? zonesData.zones.map((z) => z.id)
-            : accessData?.accessibleZones.map((z) => z.id) ?? []
+        const toZone = (z: ZoneInfo, isAccessible: boolean): ZoneWithCount => ({
+          ...z,
+          countries: z.countries ?? [],
+          isAccessible,
+        })
+
+        setZones(
+          [
+            ...(data.accessibleZones ?? []).map((z) => toZone(z, true)),
+            ...(data.lockedZones ?? []).map((z) => toZone(z, false)),
+          ].sort((a, b) => a.name.localeCompare(b.name))
         )
-        setZones(zonesData.zones.map((z) => ({ ...z, isAccessible: accessibleIds.has(z.id) })))
       } catch {
         // Non-critical
       }
@@ -76,13 +81,12 @@ export default function StudentJobSearch() {
   // This avoids re-fetching from the API when zones or zoneFilter change.
   const jobs = useMemo(() => {
     if (!zoneFilter) return allJobs
+    // Every job carries the zone of its country, whether or not the student can open it.
     return allJobs.filter(
       (job) =>
-        (job.zoneLockReason?.zone?.id ?? job.zoneLockReason?.zoneId) === zoneFilter ||
-        (job.countryId &&
-          zones.find((z) => z.countries?.includes(job.countryName || ''))?.id === zoneFilter)
+        (job.zoneId ?? job.zoneLockReason?.zone?.id ?? job.zoneLockReason?.zoneId) === zoneFilter
     )
-  }, [allJobs, zoneFilter, zones])
+  }, [allJobs, zoneFilter])
 
   useEffect(() => {
     api
